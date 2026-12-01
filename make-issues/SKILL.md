@@ -91,9 +91,9 @@ Apply only the labels the **report states**: `severity:`, `category:` (as resolv
 
 ## Phase 4: Complete the filed issues
 
-After the last create, call `/issue-triage` with the issue numbers from the filing map (Skill tool, `issue-triage`, args `#n #m ...`). It adds the summary to each one, fills empty label namespaces (for example `effort:` on a `/code-review` finding, which has no effort), and shows its one confirmation table. No verification: `/issue-triage` verifies only with `--verify`.
+After the last create, call `/issue-triage` with the issue numbers from the filing map (Skill tool, `issue-triage`, args `#n #m ...`). It adds the summary to each one, fills empty label namespaces (for example `effort:` on a `/code-review` finding, which has no effort), applies them without asking, and shows one table of what it applied. No verification: `/issue-triage` verifies only with `--verify`.
 
-The call runs **inline**: its protocol loads into this turn, and you execute it. Run its phases, show its confirmation table to the user, and end the turn there. The user's answer starts its apply step, which ends with its own summary check. Every summary comes from that protocol.
+The call runs **inline**: its protocol loads into this turn, and you execute it. Run its phases and its apply step, which ends with its own summary check and its result table. Do not stop for an answer. Every summary comes from that protocol.
 
 After it applies, fetch each issue in the filing map once (`gh issue view <n> --json body`) and confirm that the `finding_id:` in its fingerprint equals the finding that the map row names. **Done when** every row matches or is reported in the run summary as `#n: map says F3, body says F4`. Report a mismatch and leave the issue as it is: the user decides the fix.
 

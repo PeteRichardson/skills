@@ -1,7 +1,7 @@
 ---
 name: issue-triage
 argument-hint: "[#n ...] [--verify] [--reverify #n ...]"
-description: Make GitHub issues complete, whoever filed them. Adds what is missing and nothing else — a summary and an impact tier at the top, severity/category/effort labels in empty namespaces, and the dedup fingerprint — after one confirmation table. With --verify, reproduces each issue once and records the steps in the issue. Owns the label vocabulary, the category rules, the summary format, the impact tiers and the fingerprint format that /make-issues and /fix-order also use. Use when the user files an issue by hand, asks to "triage", "label", "summarize" or "fill in" issues, or when /make-issues has just filed issues. For deciding what to fix first, use /fix-order instead.
+description: Make GitHub issues complete, whoever filed them. Adds what is missing and nothing else — a summary and an impact tier at the top, severity/category/effort labels in empty namespaces, and the dedup fingerprint — and shows one table of what it applied. With --verify, reproduces each issue once and records the steps in the issue. Owns the label vocabulary, the category rules, the summary format, the impact tiers and the fingerprint format that /make-issues and /fix-order also use. Use when the user files an issue by hand, asks to "triage", "label", "summarize" or "fill in" issues, or when /make-issues has just filed issues. For deciding what to fix first, use /fix-order instead.
 disable-model-invocation: false
 ---
 
@@ -28,9 +28,9 @@ empty namespace. A summary goes only onto a body that has none. An impact line g
 that has none. A fingerprint goes only onto an
 issue that has none. A person's work on an issue stays exactly as it is.
 
-**Nothing is applied before the user confirms.** All proposals go into one table. The user may
-accept all, drop rows, or change a value. The only write without that table is the
-verification comment, which `--verify` asks for by name.
+**Apply without asking.** The user accepts the proposals as they are. Do not stop for approval:
+write every proposal, then show one table of what was written. The user corrects a value by
+hand in GitHub, or by a new run after they remove it.
 
 **An empty result is honest; a guessed value is a bug.** When the issue text gives no basis for
 a value, leave it empty and show `—`.
@@ -45,8 +45,8 @@ a value, leave it empty and show `—`.
 - `--verify` — also run Phase 5 on the issues in scope. Off by default.
 - `--reverify #n ...` — run Phase 5 again on those issues, even when they have a marker.
 - Called by `/make-issues` — the scope is the issues that run just filed. The caller passes
-  their numbers. Same protocol, same confirmation table: the caller runs it inline, shows the
-  table to the user, and ends its turn there until the user answers.
+  their numbers. Same protocol: the caller runs it inline, and it applies and shows its table
+  without a stop for an answer.
 
 ## The vocabulary
 
@@ -162,7 +162,7 @@ The tier set is **closed**. Never mint a new tier.
 
 `Irritant` needs evidence that the maintainer finds the problem annoying: their words in the
 issue, in a comment, or in the session that filed it. Without that evidence, propose
-`Improvement` or `Shortcut`. The user can change the tier in the confirmation table.
+`Improvement` or `Shortcut`. The user can change the tier by hand in GitHub.
 
 ### Fingerprint format
 
@@ -262,11 +262,9 @@ A summary is **added, never rewritten**: a person may have curated an existing o
    `> **IMPACT:**` line go after the last line of the blockquote that holds `**SUMMARY:**`. No
    other byte changes.
 
-## Confirm and apply
+## Apply and report
 
-1. **Show one table** — issue number, title, proposed fingerprint (file + category), proposed
-   labels with a short reason, proposed summary, proposed impact tier with its reason. Ask for confirmation. Apply nothing before the
-   answer.
+1. **Do not ask.** Apply steps 2–6 at once. Step 7 shows the result.
 2. **Fingerprints** — `gh issue comment <n> --body-file <file>`.
 3. **Labels** — seed per "Labels", then `gh issue edit <n> --add-label ...`.
 4. **Summaries** — fetch the body again just before the write. If it changed since the draft, or
@@ -283,7 +281,10 @@ A summary is **added, never rewritten**: a person may have curated an existing o
    the body holds exactly one `**SUMMARY:**`, and that the summary describes the problem in that
    same body's title and description. **Done when** every written issue passes or is in the
    report as `#n: summary describes <what it describes instead>`. Report a failure and leave
-   the body as it is: the fix goes back to the user, through a new confirmation table.
+   the body as it is: the user fixes it by hand.
+7. **Show one table** — issue number, title, fingerprint (file + category), labels with a short
+   reason, summary, impact tier with its reason. Mark each row `applied`, `skipped (<why>)` or
+   `failed (<why>)`. Do not ask for approval.
 
 ## Phase 5: Verify (only with `--verify` or `--reverify`)
 
@@ -352,12 +353,12 @@ Vary it only for these cases:
 
 ## Rules
 
-- Never edit an issue body, except to prepend a confirmed summary to a body that has none, to
-  convert a confirmed leading `## Summary` heading into the marker (Phase 4 step 3: the
-  heading goes, every other byte stays as it was), or to insert a confirmed `**IMPACT:**` line
+- Never edit an issue body, except to prepend a summary to a body that has none, to
+  convert a leading `## Summary` heading into the marker (Phase 4 step 3: the
+  heading goes, every other byte stays as it was), or to insert an `**IMPACT:**` line
   into a summary block that has none (Phase 4 step 4).
 - Never change an `**IMPACT:**` line that exists. A person may have set the tier.
-- Never remove or change a label. Add only into an empty namespace, only after the user confirms.
+- Never remove or change a label. Add only into an empty namespace.
 - Never apply `status:` or any label of Matt Pocock's skills (`ready-for-agent`, `needs-triage`,
   `bug`, `enhancement`, …).
 - Run "Category resolution" in order. Never skip to minting.
