@@ -193,7 +193,7 @@ This skill owns the lifecycle, not the engineering. The engineering is a checkli
 4. `/pre-commit` — before committing.
 5. `/commit-message` — the message.
 
-Each item is done when its **Skill tool call** is in the transcript. The same work done by hand (running the test command, reading the diff) is legwork inside a step, and the item stays open: the skill carries passes the hand version skips. Phase 6 reports each item, so a skip is visible to the user at once. A `PreToolUse` hook (`~/.claude/hooks/require-simplify-before-pr.py`) refuses `gh pr create` until `/simplify` has run since the run started or since the last PR; a refusal from it means item 3 is still open.
+Each item is done when its skill's instructions have been loaded and followed during the run. How they load depends on the harness: a Skill tool call where one exists, a `/skill:<name>` load (Pi), or — where neither exists — the agent reads the skill's SKILL.md from its advertised location and executes its protocol. The same work done by hand (running the test command, reading the diff) is legwork inside a step, and the item stays open: the skill carries passes the hand version skips. Phase 6 reports each item, so a skip or a substitution is visible to the user at once. On Claude Code a `PreToolUse` hook (`~/.claude/hooks/require-simplify-before-pr.py`) refuses `gh pr create` until `/simplify` has run since the run started or since the last PR; a refusal from it means item 3 is still open. A harness without the hook has no such gate — the Phase 6 report is the check.
 
 Include `Fixes #<n>` in the final commit or the PR body (Phase 5 relies on it for linking).
 
@@ -369,7 +369,7 @@ For "every open issue not already addressed by a PR":
 
    Report the excluded issues by number and title. A deferred issue that silently never appears reads as "nothing left to do" when the truth is "you decided not to do these" — and a mistakenly-labelled issue would otherwise stay invisible forever.
 2. Run Phase 2's three checks per issue; report the skips as a list with the reason each fired.
-3. **Order the queue using the `fix-order` protocol.** Read `~/.claude/skills/fix-order/SKILL.md` and execute its Phases 1.5–5, including Phase 4.5, against the candidate set from steps 1–2, skipping its Phase 1 (this batch already did that filtering). Its Phase 1.5 still runs: it reads the open PRs and the verification results that the ordering depends on. Do **not** try to invoke it through the Skill tool — `fix-order` sets `disable-model-invocation: true`, so it is reachable only by the user typing `/fix-order` or by reading its protocol file directly, which is what this step does.
+3. **Order the queue using the `fix-order` protocol.** Read the `fix-order` skill's SKILL.md — from its advertised location (`~/.claude/skills/fix-order/SKILL.md` on a Claude Code install) — and execute its Phases 1.5–5, including Phase 4.5, against the candidate set from steps 1–2, skipping its Phase 1 (this batch already did that filtering). Its Phase 1.5 still runs: it reads the open PRs and the verification results that the ordering depends on. Do **not** try to invoke it through a Skill tool if one exists — `fix-order` sets `disable-model-invocation: true`, so it is reachable only by the user typing `/fix-order`, by `/skill:fix-order` where the harness supports it, or by reading its protocol file directly, which is what this step does.
 
    Run it fresh every time — never read a previous `.claude/tmp/fix-order/` snapshot, which any merge, close, or label change since invalidates. Its dispositions bind this run:
 
@@ -384,7 +384,7 @@ For "every open issue not already addressed by a PR":
    | `DEFER` | Report as a deferral proposal and skip. Never apply the label. |
    | `CLOSE-MOOT` | Report the proposal with its evidence and skip. Never close the issue. |
 
-   If `~/.claude/skills/fix-order/SKILL.md` isn't present (it's an optional companion, not a hard dependency), fall back to working the candidate set in issue-number order and say so explicitly — an unordered batch is a degraded run, not the normal path.
+   If the `fix-order` skill's SKILL.md isn't present (it's an optional companion, not a hard dependency), fall back to working the candidate set in issue-number order and say so explicitly — an unordered batch is a degraded run, not the normal path.
 4. Run Phases 1 and 3–6 on each work unit **sequentially**, in the triage order — one worktree at a time, fully torn down before the next is created. Sequential is deliberate: parallel worktrees on overlapping code produce conflicting PRs, which is the rebase work `/merge-order` then has to sequence.
 5. A failure on one unit doesn't abort the run. Record it, move to the next, and end with a table: issues, PR (or the failure reason), branch name, comment posted y/n, worktree removed y/n — plus the `NEEDS-DECISION`, `DEFER`, and `CLOSE-MOOT` sets, which are the run's real output for the user to act on.
 6. Before starting a batch of more than ~3 units, show the fix-order plan and confirm. Each unit
@@ -405,7 +405,7 @@ For "every open issue not already addressed by a PR":
 
 ## Next in the pipeline
 
-This skill is stage 4 of the review → issue → PR → merge pipeline (`~/.claude/skills/WORKFLOW.md`). End the run by printing the next step as the last line, after the Phase 6 report (or the batch summary table):
+This skill is stage 4 of the review → issue → PR → merge pipeline (`WORKFLOW.md` beside the pipeline skills). End the run by printing the next step as the last line, after the Phase 6 report (or the batch summary table):
 
 * **Batch run, or any run leaving 2+ PRs open** — the merge order:
 
