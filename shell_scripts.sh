@@ -5,6 +5,7 @@
 # Claude Code has no setting for extra skill roots, so only ~/.claude/skills holds symlinks.
 # My repo is linked last, so its skill wins when both roots have the same name.
 skills-link() {
+  emulate -L zsh                                # glob qualifiers need bareglobqual, off in some shells
   rm -f ~/.claude/skills/*(N-@)                 # (N-@) matches broken symlinks only
   local f dest
   for f in ~/.agents/skills/*/SKILL.md(N) ~/projects/skills/*/SKILL.md(N); do
